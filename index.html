@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Monto con Comisión</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .currency-symbol {
+            position: absolute;
+            left: 15px;
+            color: #667eea;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px 15px 15px 35px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 18px;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            color: white;
+        }
+
+        .result-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+
+        .result-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .breakdown {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            padding: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .breakdown-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .breakdown-row:last-child {
+            margin-bottom: 0;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            font-weight: 600;
+        }
+
+        .info-box {
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 Calculadora de Comisión</h1>
+        <p class="subtitle">Calcula cuánto debes cobrar para recibir tu monto neto</p>
+
+        <div class="input-group">
+            <label for="netAmount">Monto neto que necesitas recibir:</label>
+            <div class="input-wrapper">
+                <span class="currency-symbol">$</span>
+                <input
+                    type="number"
+                    id="netAmount"
+                    placeholder="100.00"
+                    step="0.01"
+                    min="0"
+                >
+            </div>
+        </div>
+
+        <div class="result-card">
+            <div class="result-label">Debes cobrar:</div>
+            <div class="result-value" id="totalAmount">$0.00</div>
+
+            <div class="breakdown">
+                <div class="breakdown-row">
+                    <span>Monto a cobrar:</span>
+                    <span id="chargeAmount">$0.00</span>
+                </div>
+                <div class="breakdown-row">
+                    <span>Comisión (6%):</span>
+                    <span id="commission">$0.00</span>
+                </div>
+                <div class="breakdown-row">
+                    <span>Recibes neto:</span>
+                    <span id="finalNet">$0.00</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <strong>📌 Fórmula:</strong> Monto a cobrar = Monto neto deseado ÷ 0.94<br>
+            (Porque 100% - 6% = 94% = 0.94)
+        </div>
+    </div>
+
+    <script>
+        const netAmountInput = document.getElementById('netAmount');
+        const totalAmountDisplay = document.getElementById('totalAmount');
+        const chargeAmountDisplay = document.getElementById('chargeAmount');
+        const commissionDisplay = document.getElementById('commission');
+        const finalNetDisplay = document.getElementById('finalNet');
+
+        function formatCurrency(amount) {
+            return '$' + amount.toFixed(2);
+        }
+
+        function calculateAmounts() {
+            const netAmount = parseFloat(netAmountInput.value) || 0;
+
+            // Fórmula: Para recibir el neto después del 6%, debemos dividir entre 0.94
+            const totalToCharge = netAmount / 0.94;
+            const commission = totalToCharge * 0.06;
+            const finalNet = totalToCharge - commission;
+
+            // Actualizar displays
+            totalAmountDisplay.textContent = formatCurrency(totalToCharge);
+            chargeAmountDisplay.textContent = formatCurrency(totalToCharge);
+            commissionDisplay.textContent = formatCurrency(commission);
+            finalNetDisplay.textContent = formatCurrency(finalNet);
+        }
+
+        // Calcular cuando el usuario escribe
+        netAmountInput.addEventListener('input', calculateAmounts);
+
+        // Calcular al cargar la página si hay un valor inicial
+        calculateAmounts();
+    </script>
+</body>
+</html>
