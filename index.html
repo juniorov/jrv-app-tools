@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calculadora de Monto con Comisión</title>
+    <title>Calculadora de Cobros con Comisiones</title>
     <style>
         * {
             margin: 0;
@@ -26,7 +26,7 @@
             border-radius: 20px;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
             padding: 40px;
-            max-width: 500px;
+            max-width: 600px;
             width: 100%;
         }
 
@@ -45,7 +45,7 @@
         }
 
         .input-group {
-            margin-bottom: 25px;
+            margin-bottom: 20px;
         }
 
         label {
@@ -68,21 +68,33 @@
             color: #667eea;
             font-weight: 600;
             font-size: 18px;
+            z-index: 1;
         }
 
-        input {
+        input, select {
             width: 100%;
             padding: 15px 15px 15px 35px;
             border: 2px solid #e0e0e0;
             border-radius: 10px;
-            font-size: 18px;
+            font-size: 16px;
             transition: all 0.3s;
             outline: none;
         }
 
-        input:focus {
+        select {
+            padding-left: 15px;
+            cursor: pointer;
+        }
+
+        input:focus, select:focus {
             border-color: #667eea;
             box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .commission-type {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
         }
 
         .result-card {
@@ -119,11 +131,19 @@
             font-size: 14px;
         }
 
-        .breakdown-row:last-child {
+        .breakdown-row.total {
             margin-bottom: 0;
             padding-top: 10px;
             border-top: 1px solid rgba(255, 255, 255, 0.3);
             font-weight: 600;
+            font-size: 15px;
+        }
+
+        .breakdown-row.highlight {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px;
+            border-radius: 5px;
+            margin-top: 5px;
         }
 
         .info-box {
@@ -135,84 +155,214 @@
             font-size: 13px;
             color: #555;
         }
+
+        .loading {
+            text-align: center;
+            padding: 10px;
+            color: #667eea;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #fee;
+            border-left: 4px solid #e55;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #c33;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>💰 Calculadora de Comisión</h1>
-        <p class="subtitle">Calcula cuánto debes cobrar para recibir tu monto neto</p>
+        <h1>💰 Calculadora de Cobros</h1>
+        <p class="subtitle">Calcula cuánto debes cobrar incluyendo todas las comisiones</p>
 
         <div class="input-group">
-            <label for="netAmount">Monto neto que necesitas recibir:</label>
+            <label for="workAmount">Costo del trabajo/servicio:</label>
             <div class="input-wrapper">
                 <span class="currency-symbol">$</span>
                 <input
                     type="number"
-                    id="netAmount"
-                    placeholder="100.00"
+                    id="workAmount"
+                    placeholder="120.00"
                     step="0.01"
                     min="0"
                 >
             </div>
         </div>
 
+        <div class="input-group">
+            <label>Tipo de comisión personal:</label>
+            <select id="commissionType">
+                <option value="fixed">Monto Fijo ($)</option>
+                <option value="percentage">Porcentaje (%)</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label for="myCommission" id="commissionLabel">Mi comisión (monto fijo):</label>
+            <div class="input-wrapper">
+                <span class="currency-symbol" id="commissionSymbol">$</span>
+                <input
+                    type="number"
+                    id="myCommission"
+                    placeholder="10.00"
+                    step="0.01"
+                    min="0"
+                >
+            </div>
+        </div>
+
+        <div id="loadingMessage" class="loading" style="display: none;">
+            Obteniendo tipo de cambio...
+        </div>
+
+        <div id="errorMessage" class="error" style="display: none;"></div>
+
         <div class="result-card">
-            <div class="result-label">Debes cobrar:</div>
+            <div class="result-label">Monto total a cobrar:</div>
             <div class="result-value" id="totalAmount">$0.00</div>
 
             <div class="breakdown">
                 <div class="breakdown-row">
-                    <span>Monto a cobrar:</span>
-                    <span id="chargeAmount">$0.00</span>
+                    <span>Costo del trabajo:</span>
+                    <span id="workCost">$0.00</span>
                 </div>
                 <div class="breakdown-row">
-                    <span>Comisión (6%):</span>
-                    <span id="commission">$0.00</span>
+                    <span>Tu comisión:</span>
+                    <span id="myCommissionAmount">$0.00</span>
+                </div>
+                <div class="breakdown-row highlight">
+                    <span><strong>Subtotal neto deseado:</strong></span>
+                    <span id="desiredNet"><strong>$0.00</strong></span>
+                </div>
+                <div class="breakdown-row" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid rgba(255, 255, 255, 0.2);">
+                    <span>Comisión plataforma (3.9%):</span>
+                    <span id="platformCommission">$0.00</span>
                 </div>
                 <div class="breakdown-row">
-                    <span>Recibes neto:</span>
-                    <span id="finalNet">$0.00</span>
+                    <span>IVA (1.77%):</span>
+                    <span id="iva">$0.00</span>
+                </div>
+                <div class="breakdown-row">
+                    <span>Cargo fijo ($0.35 USD):</span>
+                    <span id="fixedFee">$0.00</span>
+                </div>
+                <div class="breakdown-row total">
+                    <span>Total deducciones:</span>
+                    <span id="totalDeductions">$0.00</span>
                 </div>
             </div>
         </div>
 
         <div class="info-box">
-            <strong>📌 Fórmula:</strong> Monto a cobrar = Monto neto deseado ÷ 0.94<br>
-            (Porque 100% - 6% = 94% = 0.94)
+            <strong>📌 Tipo de cambio actual:</strong> <span id="exchangeRate">Cargando...</span> CRC por USD<br>
+            <strong>💡 Fórmula:</strong> El monto a cobrar se calcula para que después de todas las deducciones recibas exactamente tu monto neto deseado (trabajo + tu comisión).
         </div>
     </div>
 
     <script>
-        const netAmountInput = document.getElementById('netAmount');
-        const totalAmountDisplay = document.getElementById('totalAmount');
-        const chargeAmountDisplay = document.getElementById('chargeAmount');
-        const commissionDisplay = document.getElementById('commission');
-        const finalNetDisplay = document.getElementById('finalNet');
+        const workAmountInput = document.getElementById('workAmount');
+        const commissionTypeSelect = document.getElementById('commissionType');
+        const myCommissionInput = document.getElementById('myCommission');
+        const commissionLabel = document.getElementById('commissionLabel');
+        const commissionSymbol = document.getElementById('commissionSymbol');
+
+        let exchangeRate = null;
 
         function formatCurrency(amount) {
             return '$' + amount.toFixed(2);
         }
 
-        function calculateAmounts() {
-            const netAmount = parseFloat(netAmountInput.value) || 0;
+        async function getExchangeRate() {
+            const loadingMsg = document.getElementById('loadingMessage');
+            const errorMsg = document.getElementById('errorMessage');
 
-            // Fórmula: Para recibir el neto después del 6%, debemos dividir entre 0.94
-            const totalToCharge = netAmount / 0.94;
-            const commission = totalToCharge * 0.06;
-            const finalNet = totalToCharge - commission;
+            loadingMsg.style.display = 'block';
+            errorMsg.style.display = 'none';
 
-            // Actualizar displays
-            totalAmountDisplay.textContent = formatCurrency(totalToCharge);
-            chargeAmountDisplay.textContent = formatCurrency(totalToCharge);
-            commissionDisplay.textContent = formatCurrency(commission);
-            finalNetDisplay.textContent = formatCurrency(finalNet);
+            try {
+                const response = await fetch('https://v6.exchangerate-api.com/v6/2e6e28eebd7b111b5e66fc39/latest/USD');
+                const data = await response.json();
+
+                if (data.result === 'success') {
+                    exchangeRate = data.conversion_rates.CRC;
+                    document.getElementById('exchangeRate').textContent = exchangeRate.toFixed(2);
+                    loadingMsg.style.display = 'none';
+                    calculateAmounts();
+                } else {
+                    throw new Error('Error al obtener tipo de cambio');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                errorMsg.textContent = 'Error al obtener tipo de cambio. Usando valor estimado de 510 CRC.';
+                errorMsg.style.display = 'block';
+                loadingMsg.style.display = 'none';
+                exchangeRate = 510;
+                document.getElementById('exchangeRate').textContent = exchangeRate.toFixed(2) + ' (estimado)';
+                calculateAmounts();
+            }
         }
 
-        // Calcular cuando el usuario escribe
-        netAmountInput.addEventListener('input', calculateAmounts);
+        function calculateAmounts() {
+            if (!exchangeRate) return;
 
-        // Calcular al cargar la página si hay un valor inicial
-        calculateAmounts();
+            const workAmount = parseFloat(workAmountInput.value) || 0;
+            const commissionType = commissionTypeSelect.value;
+            const myCommissionValue = parseFloat(myCommissionInput.value) || 0;
+
+            let myCommission = 0;
+            if (commissionType === 'fixed') {
+                myCommission = myCommissionValue;
+            } else {
+                myCommission = (workAmount * myCommissionValue) / 100;
+            }
+
+            const desiredNet = workAmount + myCommission;
+
+            const fixedFeeInCRC = 0.35 * exchangeRate;
+
+            const platformCommissionRate = 0.039;
+            const ivaRate = 0.0177;
+            const totalPercentageRate = platformCommissionRate + ivaRate;
+
+            const totalToCharge = (desiredNet + fixedFeeInCRC) / (1 - totalPercentageRate);
+
+            const platformCommission = totalToCharge * platformCommissionRate;
+            const iva = totalToCharge * ivaRate;
+            const totalDeductions = platformCommission + iva + fixedFeeInCRC;
+
+            const finalNet = totalToCharge - totalDeductions;
+
+            document.getElementById('totalAmount').textContent = formatCurrency(totalToCharge);
+            document.getElementById('workCost').textContent = formatCurrency(workAmount);
+            document.getElementById('myCommissionAmount').textContent = formatCurrency(myCommission);
+            document.getElementById('desiredNet').textContent = formatCurrency(desiredNet);
+            document.getElementById('platformCommission').textContent = formatCurrency(platformCommission);
+            document.getElementById('iva').textContent = formatCurrency(iva);
+            document.getElementById('fixedFee').textContent = formatCurrency(fixedFeeInCRC);
+            document.getElementById('totalDeductions').textContent = formatCurrency(totalDeductions);
+        }
+
+        commissionTypeSelect.addEventListener('change', function() {
+            if (this.value === 'fixed') {
+                commissionLabel.textContent = 'Mi comisión (monto fijo):';
+                commissionSymbol.textContent = '$';
+                myCommissionInput.placeholder = '10.00';
+            } else {
+                commissionLabel.textContent = 'Mi comisión (porcentaje):';
+                commissionSymbol.textContent = '%';
+                myCommissionInput.placeholder = '8.33';
+            }
+            calculateAmounts();
+        });
+
+        workAmountInput.addEventListener('input', calculateAmounts);
+        myCommissionInput.addEventListener('input', calculateAmounts);
+
+        getExchangeRate();
     </script>
 </body>
 </html>
