@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Horas Trabajadas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 450px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .resultado {
+            margin-top: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+        }
+
+        .resultado.visible {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .resultado h2 {
+            color: #667eea;
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+
+        .resultado .horas {
+            font-size: 48px;
+            font-weight: bold;
+            color: #764ba2;
+            margin: 15px 0;
+        }
+
+        .resultado p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .error {
+            color: #e74c3c;
+            font-size: 13px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .error.visible {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>⏱️ Calculadora de Horas</h1>
+
+        <div class="input-group">
+            <label for="salarioBruto">Salario Bruto Total</label>
+            <input type="number" id="salarioBruto" placeholder="Ej: 2000" step="0.01" min="0">
+            <span class="error" id="errorSalario">Por favor ingresa un salario válido</span>
+        </div>
+
+        <div class="input-group">
+            <label for="valorHora">Valor por Hora</label>
+            <input type="number" id="valorHora" placeholder="Ej: 15.50" step="0.01" min="0.01">
+            <span class="error" id="errorValorHora">Por favor ingresa un valor por hora válido</span>
+        </div>
+
+        <button onclick="calcularHoras()">Calcular Horas Trabajadas</button>
+
+        <div class="resultado" id="resultado">
+            <h2>Horas Trabajadas</h2>
+            <div class="horas" id="horasResultado">0</div>
+            <p id="detalleResultado"></p>
+        </div>
+    </div>
+
+    <script>
+        function calcularHoras() {
+            // Obtener valores de los inputs
+            const salarioBruto = parseFloat(document.getElementById('salarioBruto').value);
+            const valorHora = parseFloat(document.getElementById('valorHora').value);
+
+            // Referencias a elementos de error
+            const errorSalario = document.getElementById('errorSalario');
+            const errorValorHora = document.getElementById('errorValorHora');
+            const resultado = document.getElementById('resultado');
+
+            // Resetear errores
+            errorSalario.classList.remove('visible');
+            errorValorHora.classList.remove('visible');
+            resultado.classList.remove('visible');
+
+            // Validar salario bruto
+            if (isNaN(salarioBruto) || salarioBruto <= 0) {
+                errorSalario.classList.add('visible');
+                return;
+            }
+
+            // Validar valor por hora
+            if (isNaN(valorHora) || valorHora <= 0) {
+                errorValorHora.classList.add('visible');
+                return;
+            }
+
+            // Calcular horas trabajadas
+            const horasTrabajadas = salarioBruto / valorHora;
+
+            // Mostrar resultado
+            document.getElementById('horasResultado').textContent = horasTrabajadas.toFixed(2);
+            document.getElementById('detalleResultado').textContent =
+                `Con un salario de $${salarioBruto.toFixed(2)} y un valor de $${valorHora.toFixed(2)} por hora`;
+
+            resultado.classList.add('visible');
+        }
+
+        // Permitir calcular con Enter
+        document.getElementById('salarioBruto').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') calcularHoras();
+        });
+
+        document.getElementById('valorHora').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') calcularHoras();
+        });
+    </script>
+</body>
+
+</html>
